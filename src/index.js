@@ -7,6 +7,7 @@ import { PriorityQueue } from './priorityqueue.js';
 import { Dictionary } from './dictionary.js';
 import { SuffixTree } from './suffixtree.js';
 import { longestPalindrome } from './longestpalindrome.js';
+import { TreeNode, bfs, dfsPreorder, dfsInorder, dfsPostorder } from './traversal.js';
 
 // Быстрая сортировка O(n log n)
 const sortSample = [3, 1, 4, 1, 5, 9, 2, 6]
@@ -84,4 +85,15 @@ console.log('\n9. Наибольший палиндром\n');
 for (const sample of ['банан', 'казак', 'абба', 'молоко', 'а']) {
   console.log(`"${sample}" → "${longestPalindrome(sample)}"`);
 }
+
+// Обходы дерева без рекурсии
+console.log('\n10. Обходы дерева\n');
+const tree = new TreeNode(1, [
+  new TreeNode(2, [new TreeNode(4), new TreeNode(5)]),
+  new TreeNode(3),
+]);
+console.log(`BFS:           [${bfs(tree).join(', ')}]`);
+console.log(`DFS Preorder:  [${dfsPreorder(tree).join(', ')}]`);
+console.log(`DFS Inorder:   [${dfsInorder(tree).join(', ')}]`);
+console.log(`DFS Postorder: [${dfsPostorder(tree).join(', ')}]`);
 
