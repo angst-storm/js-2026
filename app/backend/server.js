@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url)
 const jsonServer = require('json-server')
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const CONFIRM_CODE = '1234'
+const CONFIRM_CODE = '0451'
 const tokens = new Map()
 
 const server = jsonServer.create()
@@ -59,4 +59,4 @@ server.put('/me/password', auth, (req, res) => {
 })
 
 server.use(router)
-server.listen(3001, () => console.log('Mock API http://localhost:3001 (db.json, confirm: 1234)'))
+server.listen(3001, () => console.log('Mock API http://localhost:3001 (db.json, confirm: 0451)'))

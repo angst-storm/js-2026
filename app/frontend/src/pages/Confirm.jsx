@@ -25,7 +25,6 @@ export default function Confirm() {
   return (
     <form className="card" onSubmit={submit}>
       <h1>Подтверждение</h1>
-      <p className="sub">Код подтверждения: 1234</p>
       <label>Email</label>
       <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <label>Код</label>
