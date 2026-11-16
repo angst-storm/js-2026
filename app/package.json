@@ -1,0 +1,9 @@
+{
+  "name": "app",
+  "private": true,
+  "scripts": {
+    "backend": "npm start --prefix backend",
+    "frontend": "npm run dev --prefix frontend",
+    "install:all": "npm i --prefix backend && npm i --prefix frontend"
+  }
+}

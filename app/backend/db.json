@@ -1,0 +1,12 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Admin",
+      "email": "admin@mail.com",
+      "phone": "+79000000000",
+      "password": "password",
+      "confirmed": true
+    }
+  ]
+}
