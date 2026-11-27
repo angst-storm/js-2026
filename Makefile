@@ -40,10 +40,11 @@ login:
 
 memo:
 	@echo "адрес: e.d.saichik@urfu.ru"
-	@echo "заголовок: JavaScript Лабораторная работа №8 Киприн Сергей РИМ-250950"
+	@echo "заголовок: JavaScript Лабораторная работа Разработка системы управления пользователями Киприн Сергей РИМ-250950"
 	@echo "тело:"
 # 	@echo "Ссылка на реестр образов: $(DOCKER_USERNAME)/$(IMAGE_NAME):$(IMAGE_TAG)"
 	@echo "Ссылка на репозиторий GitHub: https://github.com/$(GITHUB_USERNAME)/$(GITHUB_REPO)"
+	@echo "Отчет приложен к письму."
 	@echo ""
 	@echo "С уважением,"
 	@echo "студент Киприн Сергей РИМ-250950."
