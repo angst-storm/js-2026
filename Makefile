@@ -1,4 +1,4 @@
-.PHONY: certs build run push clean start install backend frontend db db-down users
+.PHONY: certs build run push clean start install backend frontend db db-down up down users
 
 DOCKER_USERNAME ?= angstorm
 IMAGE_NAME = js-2025-kiprin
@@ -55,11 +55,17 @@ install:
 	npm i --prefix app/backend
 	npm i --prefix app/frontend
 
+up:
+	docker compose -f deploy/docker-compose.yml up -d --build
+
+down:
+	docker compose -f deploy/docker-compose.yml down
+
 db:
-	docker compose up -d
+	docker compose -f deploy/docker-compose.yml up -d postgres pgadmin
 
 db-down:
-	docker compose down
+	docker compose -f deploy/docker-compose.yml down
 
 backend:
 	npm start --prefix app/backend

@@ -1,7 +1,8 @@
 import pg from 'pg'
+import { config } from './config.js'
 
 export const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://postgres:password@localhost:5432/app',
+  connectionString: config.databaseUrl,
 })
 
 export const one = (sql, params) => pool.query(sql, params).then((r) => r.rows[0])

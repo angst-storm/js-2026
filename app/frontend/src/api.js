@@ -1,4 +1,4 @@
-const base = '/api'
+const base = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
 export const tokens = {
   getAccess: () => localStorage.getItem('accessToken'),

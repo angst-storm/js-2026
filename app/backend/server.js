@@ -1,13 +1,19 @@
 import express from 'express'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
+import { config } from './config.js'
 import { pool, one, initDb } from './db.js'
 import { auth, issueTokens, rotateTokens, revokeToken } from './auth.js'
 
-const PORT = process.env.PORT || 3001
-const CONFIRM_CODE = process.env.CONFIRM_CODE || '0451'
-
 const app = express()
+// CORS
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', config.corsOrigin)
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  if (req.method === 'OPTIONS') return res.sendStatus(204)
+  next()
+})
 app.use(express.json())
 
 // validation schemas
@@ -44,7 +50,7 @@ app.post('/register', async (req, res) => {
 app.post('/confirm', async (req, res) => {
   const { email, code } = schemas.confirm.parse(req.body)
 
-  if (code !== CONFIRM_CODE) return res.status(400).json({ error: 'Invalid code' })
+  if (code !== config.confirmCode) return res.status(400).json({ error: 'Invalid code' })
   const user = await one('UPDATE users SET confirmed = true WHERE email = $1 RETURNING id', [email])
   if (!user) return res.status(404).json({ error: 'User not found' })
 
@@ -138,4 +144,4 @@ app.use((err, _req, res, _next) => {
 })
 
 await initDb()
-app.listen(PORT, () => console.log('Listening on http://localhost:' + PORT + ' (confirm code: ' + CONFIRM_CODE + ')'))
+app.listen(config.port, () => console.log('Listening on http://localhost:' + config.port + ' (confirm code: ' + config.confirmCode + ')'))
