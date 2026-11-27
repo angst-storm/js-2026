@@ -1,62 +1,141 @@
-import { createRequire } from 'module'
-import { fileURLToPath } from 'url'
-import path from 'path'
+import express from 'express'
+import bcrypt from 'bcryptjs'
+import { z } from 'zod'
+import { pool, one, initDb } from './db.js'
+import { auth, issueTokens, rotateTokens, revokeToken } from './auth.js'
 
-const require = createRequire(import.meta.url)
-const jsonServer = require('json-server')
+const PORT = process.env.PORT || 3001
+const CONFIRM_CODE = process.env.CONFIRM_CODE || '0451'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const CONFIRM_CODE = '0451'
-const tokens = new Map()
+const app = express()
+app.use(express.json())
 
-const server = jsonServer.create()
-const router = jsonServer.router(path.join(__dirname, 'db.json'))
-const db = router.db
-
-server.use(jsonServer.defaults())
-server.use(jsonServer.bodyParser)
-
-const publicUser = (u) => ({ id: u.id, email: u.email, phone: u.phone, name: u.name })
-
-const auth = (req, res, next) => {
-  const user = db.get('users').find({ id: tokens.get(req.headers.authorization?.replace('Bearer ', '')) }).value()
-  if (!user) return res.status(401).json({ error: 'Unauthorized' })
-  req.user = user
-  next()
+// validation schemas
+const email = z.string().trim().toLowerCase().pipe(z.email('Invalid email'))
+const name = z.string().trim().min(1, 'Name is required')
+const phone = z.string().trim().default('')
+const pwd = z.string().min(4, 'Password must be at least 4 characters')
+const nonEmpty = z.string().min(1)
+const schemas = {
+  register: z.object({ name, email, phone, password: pwd }),
+  confirm: z.object({ email, code: nonEmpty }),
+  login: z.object({ email, password: nonEmpty }),
+  profile: z.object({ name, email, phone }),
+  password: z.object({ currentPassword: nonEmpty, newPassword: pwd }),
 }
 
-server.post('/register', (req, res) => {
-  const user = db.get('users').insert({ ...req.body, confirmed: false }).write()
-  res.status(201).json({ id: user.id, email: user.email, phone: user.phone })
+app.post('/register', async (req, res) => {
+  const { name, email, phone, password } = schemas.register.parse(req.body)
+
+  const hash = await bcrypt.hash(password, 10)
+  try {
+    const user = await one(
+      'INSERT INTO users (name, email, phone, password_hash) VALUES ($1, $2, $3, $4) RETURNING id, name, email, phone',
+      [name, email, phone, hash]
+    )
+    res.status(201).json(user)
+  } catch (err) {
+    // email already exists
+    if (err.code === '23505') return res.status(409).json({ error: 'Email already exists' })
+    throw err
+  }
 })
 
-server.post('/confirm', (req, res) => {
-  const { email, code } = req.body
+app.post('/confirm', async (req, res) => {
+  const { email, code } = schemas.confirm.parse(req.body)
+
   if (code !== CONFIRM_CODE) return res.status(400).json({ error: 'Invalid code' })
-  db.get('users').find({ email }).assign({ confirmed: true }).write()
-  res.json({ ok: true })
+  const user = await one('UPDATE users SET confirmed = true WHERE email = $1 RETURNING id', [email])
+  if (!user) return res.status(404).json({ error: 'User not found' })
+
+  res.status(200).json({ ok: true })
 })
 
-server.post('/login', (req, res) => {
-  const user = db.get('users').find({ email: req.body.email }).value()
-  if (!user || user.password !== req.body.password) return res.status(401).json({ error: 'Invalid credentials' })
+app.post('/login', async (req, res) => {
+  const { email, password } = schemas.login.parse(req.body)
+
+  const user = await one('SELECT * FROM users WHERE email = $1', [email])
+
+  // check if user exists and password is correct
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    return res.status(401).json({ error: 'Invalid credentials' })
+  }
+
+  // check if user is confirmed
   if (!user.confirmed) return res.status(403).json({ error: 'Not confirmed', email: user.email })
-  const token = Math.random().toString(36).slice(2)
-  tokens.set(token, user.id)
-  res.json({ token, user: publicUser(user) })
+
+  const tokens = await issueTokens(user.id)
+  res.json({ ...tokens, user: { id: user.id, name: user.name, email: user.email, phone: user.phone } })
 })
 
-server.get('/me', auth, (req, res) => res.json(publicUser(req.user)))
+app.post('/refresh', async (req, res) => {
+  const parsed = z.object({ refreshToken: nonEmpty }).safeParse(req.body)
 
-server.put('/me', auth, (req, res) => {
-  const user = db.get('users').find({ id: req.user.id }).assign(req.body).write()
-  res.json(publicUser(user))
+  const tokens = parsed.success && (await rotateTokens(parsed.data.refreshToken))
+  if (!tokens) return res.status(401).json({ error: 'Invalid refresh token' })
+
+  res.json(tokens)
 })
 
-server.put('/me/password', auth, (req, res) => {
-  db.get('users').find({ id: req.user.id }).assign({ password: req.body.newPassword }).write()
+app.post('/logout', async (req, res) => {
+  const { refreshToken } = z.object({ refreshToken: z.string().optional() }).parse(req.body ?? {})
+
+  if (refreshToken) await revokeToken(refreshToken)
+
   res.json({ ok: true })
 })
 
-server.use(router)
-server.listen(3001, () => console.log('Mock API http://localhost:3001 (db.json, confirm: 0451)'))
+app.get('/me', auth, async (req, res) => {
+  const user = await one('SELECT id, name, email, phone FROM users WHERE id = $1', [req.userId])
+
+  if (!user) return res.status(401).json({ error: 'Unauthorized' })
+
+  res.json(user)
+})
+
+app.put('/me', auth, async (req, res) => {
+  const { name, email, phone } = schemas.profile.parse(req.body)
+
+  try {
+    const user = await one(
+      'UPDATE users SET name = $1, email = $2, phone = $3 WHERE id = $4 RETURNING id, name, email, phone',
+      [name, email, phone, req.userId]
+    )
+    if (!user) return res.status(401).json({ error: 'Unauthorized' })
+
+    res.json(user)
+  } catch (err) {
+    // email already exists
+    if (err.code === '23505') return res.status(409).json({ error: 'Email already exists' })
+    throw err
+  }
+})
+
+app.put('/me/password', auth, async (req, res) => {
+  const { currentPassword, newPassword } = schemas.password.parse(req.body)
+
+  const user = await one('SELECT password_hash FROM users WHERE id = $1', [req.userId])
+  if (!user) return res.status(401).json({ error: 'Unauthorized' })
+
+  if (!(await bcrypt.compare(currentPassword, user.password_hash))) {
+    return res.status(400).json({ error: 'Invalid current password' })
+  }
+
+  await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [await bcrypt.hash(newPassword, 10), req.userId])
+
+  res.json({ ok: true })
+})
+
+// error handling
+app.use((err, _req, res, _next) => {
+  // validation errors
+  if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues[0].message })
+  // JSON parsing errors
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON' })
+  // internal server error
+  console.error(err)
+  res.status(500).json({ error: 'Internal server error' })
+})
+
+await initDb()
+app.listen(PORT, () => console.log('Listening on http://localhost:' + PORT + ' (confirm code: ' + CONFIRM_CODE + ')'))

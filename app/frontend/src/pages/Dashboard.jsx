@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api } from '../api'
+import { api, tokens } from '../api'
 
 export default function Dashboard() {
   const nav = useNavigate()
@@ -12,13 +12,13 @@ export default function Dashboard() {
 
   useEffect(() => {
     api.me().then(setUser).catch(() => {
-      localStorage.removeItem('token')
+      tokens.clear()
       nav('/login')
     })
   }, [nav])
 
-  const logout = () => {
-    localStorage.removeItem('token')
+  const logout = async () => {
+    await api.logout()
     nav('/login')
   }
 
@@ -31,6 +31,7 @@ export default function Dashboard() {
       setUser(updated)
       setMsg('Сохранено')
     } catch (err) {
+      if (err.status === 401) return nav('/login')
       setError(err.message)
     }
   }
@@ -44,6 +45,7 @@ export default function Dashboard() {
       setPwd({ currentPassword: '', newPassword: '' })
       setMsg('Пароль изменён')
     } catch (err) {
+      if (err.status === 401) return nav('/login')
       setError(err.message)
     }
   }

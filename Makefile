@@ -1,4 +1,4 @@
-.PHONY: certs build run push clean start install-users backend frontend users
+.PHONY: certs build run push clean start install backend frontend db db-down users
 
 DOCKER_USERNAME ?= angstorm
 IMAGE_NAME = js-2025-kiprin
@@ -55,13 +55,14 @@ install:
 	npm i --prefix app/backend
 	npm i --prefix app/frontend
 
+db:
+	docker compose up -d
+
+db-down:
+	docker compose down
+
 backend:
 	npm start --prefix app/backend
 
 frontend:
 	npm run dev --prefix app/frontend
-
-users:
-	@echo "Запуск: make backend и make frontend в разных терминалах"
-	@echo "API http://localhost:3001  UI http://localhost:5173"
-

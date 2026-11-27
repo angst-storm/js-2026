@@ -1,10 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { tokens } from './api'
 import Register from './pages/Register'
 import Confirm from './pages/Confirm'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 
-const Private = ({ children }) => (localStorage.getItem('token') ? children : <Navigate to="/login" replace />)
+const Private = ({ children }) => (tokens.has() ? children : <Navigate to="/login" replace />)
 
 export default function App() {
   return (

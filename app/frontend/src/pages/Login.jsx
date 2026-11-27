@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../api'
+import { api, tokens } from '../api'
 
 export default function Login() {
   const nav = useNavigate()
@@ -13,7 +13,7 @@ export default function Login() {
     setError('')
     try {
       const data = await api.login({ email, password })
-      localStorage.setItem('token', data.token)
+      tokens.set(data)
       nav('/dashboard')
     } catch (err) {
       if (err.status === 403) nav('/confirm', { state: { email: err.data?.email || email } })
