@@ -1,4 +1,4 @@
-.PHONY: certs build run push clean start install backend frontend db db-down up down users
+.PHONY: certs build run push clean start install backend frontend db db-down up down users ollama ollama-down llm rag rag-index
 
 DOCKER_USERNAME ?= angstorm
 IMAGE_NAME = js-2025-kiprin
@@ -7,6 +7,8 @@ LOCAL_HTTP_PORT = 80
 LOCAL_HTTPS_PORT = 443
 GITHUB_USERNAME = angst-storm
 GITHUB_REPO = js-2026
+OLLAMA_MODEL ?= qwen2.5:1.5b
+OLLAMA_EMBED_MODEL ?= nomic-embed-text
 
 certs:
 	mkdir -p certs
@@ -73,3 +75,22 @@ backend:
 
 frontend:
 	npm run dev --prefix app/frontend
+
+ollama:
+	@which ollama > /dev/null || brew install ollama
+	brew services start ollama
+	ollama pull $(OLLAMA_MODEL)
+	ollama pull $(OLLAMA_EMBED_MODEL)
+	@echo "Ollama запущен нативно на хосте (http://localhost:11434), чтобы использовать GPU/Metal"
+
+ollama-down:
+	brew services stop ollama
+
+llm:
+	npm run llm
+
+rag-index:
+	npm run rag -- --reindex $(ARGS)
+
+rag:
+	npm run rag:ask -- $(ARGS)

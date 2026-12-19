@@ -6,12 +6,23 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node src/index.js"
+    "test": "node src/index.js",
+    "llm": "node src/llm.js",
+    "rag:ask": "node src/rag/ask.js",
+    "rag": "node src/rag/ask.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/angst-storm/js-2026.git"
   },
   "author": "Sergei Kiprin",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "@langchain/core": "^1.5.2",
+    "@langchain/ollama": "^1.3.1",
+    "@langchain/pgvector": "^0.1.0",
+    "@langchain/textsplitters": "^1.0.2",
+    "openai": "^7.71.0",
+    "pg": "^8.23.1"
+  }
 }

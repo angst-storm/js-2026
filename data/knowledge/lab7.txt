@@ -1,0 +1,103 @@
+ЛАБОРАТОРНАЯ РАБОТА №7
+Обходы дерева в ширину и в глубину
+ОТЧЕТ
+Студент: Киприн Сергей Андреевич РИМ-250950
+
+Екатеринбург 2026
+
+Задачи
+На абстрактной структуре данных, имеющей связь родитель –
+потомок/потомки реализовать:
+1. BFS
+2. DFS Inorder
+3. DFS Preorder
+4. DFS Postorder
+Ограничения: нельзя использовать рекурсию.
+Ссылка на репозиторий Github
+https://github.com/angst-storm/js-2026
+Ход выполнения
+Обход в ширину реализован через очередь: узел берётся из начала,
+записывается в результат, а его потомки добавляются в конец, поэтому узлы
+проходятся уровень за уровнем.
+export function bfs(root) {
+if (!root) return [];
+const result = [];
+const queue = [root];
+let head = 0;
+while (head < queue.length) {
+const node = queue[head++];
+result.push(node.value);
+for (const child of node.children) {
+queue.push(child);
+}
+}
+}
+
+return result;
+
+Обход в глубину Preorder реализован через стек: узел сразу записывается
+в результат, а потомки кладутся в стек справа налево, чтобы следующим
+обрабатывался левый.
+export function dfsPreorder(root) {
+if (!root) return [];
+const result = [];
+const stack = [root];
+while (stack.length) {
+const node = stack.pop();
+result.push(node.value);
+for (let i = node.children.length - 1; i >= 0; i--) {
+stack.push(node.children[i]);
+}
+}
+return result;
+}
+
+Обход в глубину Postorder. Узлы складываются во второй стек раньше
+своих потомков, а затем этот стек разворачивается, поэтому в результате
+сначала идут потомки, а затем сам узел.
+export function dfsPostorder(root) {
+if (!root) return [];
+const stack = [root];
+const seen = [];
+while (stack.length) {
+const node = stack.pop();
+seen.push(node);
+for (const child of node.children) {
+stack.push(child);
+}
+}
+const result = [];
+while (seen.length) {
+result.push(seen.pop().value);
+}
+return result;
+}
+
+Обход в глубину Inorder. Только для двоичного дерева. Узлы спускаются
+влево и складываются в стек, затем узел записывается в результат и обход
+переходит к правому потомку.
+export function dfsInorder(root) {
+const result = [];
+const stack = [];
+let current = root;
+while (current || stack.length) {
+while (current) {
+stack.push(current);
+current = current.children[0] ?? null;
+}
+
+}
+}
+
+current = stack.pop();
+result.push(current.value);
+current = current.children[1] ?? null;
+
+return result;
+
+Вывод
+В ходе работы на структуре реализованы обход в ширину и три обхода
+в глубину — preorder, inorder и postorder — без рекурсии, через очередь и
+явный стек. Показано, что BFS проходит дерево по уровням, а DFS
+различаются только моментом записи узла: до потомков, между ними или
+после них.
